@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>WealthWise — Recommendations</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg: #0b0e2c;
+      --card-bg: #ffffff;
+      --text: #0b0e2c;
+      --accent: #8b5cf6;
+      --muted: #94a3b8;
+    }
+    html,body{height:100%;margin:0}
+    body{
+      font-family: "Poppins", Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: #fff;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      padding:32px 16px;
+      box-sizing:border-box;
+    }
+
+    header{max-width:1100px;width:100%;text-align:center}
+    h1{margin:8px 0 6px;font-size:2rem}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+
+    .form {
+      width:100%;
+      max-width:1100px;
+      background: rgba(255,255,255,0.04);
+      padding:18px;
+      border-radius:12px;
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:center;
+      flex-wrap:wrap;
+      border:1px solid rgba(255,255,255,0.04);
+    }
+
+    .form input[type="text"], .form select {
+      padding:10px 12px;
+      border-radius:8px;
+      border: none;
+      min-width:200px;
+      font-size:14px;
+    }
+
+    .form .location-input {
+      min-width:260px;
+    }
+
+    .btn {
+      background:var(--accent);
+      color:#fff;
+      border:none;
+      padding:10px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      font-size:14px;
+    }
+    .btn:disabled{opacity:0.6;cursor:progress}
+
+    .secondary {
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.08);
+      color:#fff;
+    }
+
+    .controls { display:flex; gap:8px; align-items:center; }
+
+    #results {
+      margin-top:20px;
+      width: min(1100px, 96vw);
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap:16px;
+    }
+
+    .card {
+      position: relative;
+      background: var(--card-bg);
+      color: var(--text);
+      border-radius:12px;
+      padding:18px;
+      box-shadow: 0 10px 20px rgba(2,6,23,0.6);
+      border:1px solid #eef2ff;
+    }
+    .card::before {
+      content:"";
+      position:absolute;left:0;top:0;width:100%;height:6px;
+      background:var(--accent);border-top-left-radius:12px;border-top-right-radius:12px;
+    }
+    .card h2{margin:10px 0 8px;font-size:13px;color:var(--accent);text-transform:uppercase;letter-spacing:1px}
+    .card p, .card li{font-size:14px;color:var(--text);line-height:1.5}
+    .card ul{padding-left:18px;margin:6px 0}
+
+    .raw-json {
+      margin-top: 18px;
+      width: min(1100px, 96vw);
+      background: #0f1724;
+      color: #d1d5db;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+      font-size: 13px;
+      white-space: pre-wrap; /* Ensures JSON lines wrap properly */
+      border: 1px solid rgba(255,255,255,0.04);
+      overflow: visible; /* Prevents hiding or clipping */
+    }
+    #top-recommendations {
+      background: #f5f3ff;
+      color: #0b0e2c;
+      border-left: 4px solid var(--accent);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    #top-recommendations h2 {
+      color: var(--accent);
+      font-size: 1.2rem;
+      text-transform: uppercase;
+    }
+    #top-recommendations li {
+      font-size: 14px;
+      margin: 6px 0;
+    }
+
+
+    .error { color:#fecaca; margin-top:12px; font-size:14px; }
+
+    footer { margin-top:26px; color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Account Insight & Recommendation Agent</h1>
+    <p class="lead">Enter a customer ID to get personalised recommendations. Optionally share your current location for location-aware suggestions.</p>
+  </header>
+
+  <div class="form" role="form" aria-labelledby="form-title">
+    <input id="customerId" type="text" placeholder="Customer ID (e.g. CUST_001)" aria-label="Customer ID">
+
+    <select id="recType" aria-label="Recommendation type">
+      <option value="customer">Customer Recommendations</option>
+      <option value="rm">RM Recommendations</option>
+    </select>
+
+    <input id="currentLocation" class="location-input" type="text" placeholder="Current location (optional)" aria-label="Current location">
+
+    <div class="controls">
+      <button id="detectLocation" class="secondary btn" title="Detect my location">Detect my location</button>
+      <button id="fetchBtn" class="btn">Get recommendations</button>
+    </div>
+  </div>
+
+  <div id="error" class="error" role="alert" aria-live="polite"></div>
+
+  <main id="results" aria-live="polite"></main>
+  <!-- New Top Recommendations section -->
+  <div id="top-recommendations" class="card" style="display:none; max-width:1100px; width:100%; margin-top:20px;">
+    <h2 style="margin-bottom:8px;">Top Recommendations</h2>
+    <ul id="top-recommendations-list" style="padding-left:18px; margin:0;"></ul>
+  </div>
+
+  <div class="raw-json" id="raw-json" aria-hidden="false">
+    <strong>Raw JSON response will appear here after a successful call.</strong>
+  </div>
+
+  <footer>WealthWise — prototype · Local demo</footer>
+
+<script>
+  const fetchBtn = document.getElementById('fetchBtn');
+  const detectBtn = document.getElementById('detectLocation');
+  const customerInput = document.getElementById('customerId');
+  const recSelect = document.getElementById('recType');
+  const locationInput = document.getElementById('currentLocation');
+  const resultsDiv = document.getElementById('results');
+  const rawJsonPre = document.getElementById('raw-json');
+  const errorDiv = document.getElementById('error');
+
+  detectBtn.addEventListener('click', () => {
+    errorDiv.textContent = "";
+    if (!navigator.geolocation) {
+      errorDiv.textContent = "Geolocation is not supported by this browser.";
+      return;
+    }
+    detectBtn.disabled = true;
+    detectBtn.textContent = "Detecting…";
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lon = pos.coords.longitude.toFixed(6);
+        locationInput.value = `${lat}, ${lon}`;
+        detectBtn.disabled = false;
+        detectBtn.textContent = "Detect my location";
+      },
+      err => {
+        errorDiv.textContent = "Could not detect location. Please allow location access or enter manually.";
+        detectBtn.disabled = false;
+        detectBtn.textContent = "Detect my location";
+      },
+      { timeout: 10000 }
+    );
+  });
+
+  fetchBtn.addEventListener('click', getRecommendations);
+  customerInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') getRecommendations(); });
+
+  async function getRecommendations() {
+    errorDiv.textContent = "";
+    resultsDiv.innerHTML = "";
+    rawJsonPre.textContent = "Loading…";
+
+    const customerId = customerInput.value.trim();
+    const recType = recSelect.value;
+    const currentLocation = locationInput.value.trim() || null;
+
+    if (!customerId) {
+      errorDiv.textContent = "Please enter a valid customer ID.";
+      rawJsonPre.textContent = "";
+      return;
+    }
+
+    fetchBtn.disabled = true;
+    fetchBtn.textContent = "Fetching…";
+
+    try {
+      const res = await fetch('/get_recommendations', {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer_id: customerId,
+          rec_type: recType,
+          current_location: currentLocation
+        })
+      });
+
+      // parse JSON safely
+      const data = await res.json().catch(() => null);
+
+      // show raw JSON area
+      rawJsonPre.textContent = data ? JSON.stringify(data, null, 2) : "No JSON returned.";
+
+      if (!res.ok) {
+        const msg = (data && (data.error || data.message)) ? (data.error || data.message) : `Server error: ${res.status}`;
+        errorDiv.textContent = msg;
+        return;
+      }
+
+      renderResponse(data, recType);
+    } catch (err) {
+      console.error(err);
+      errorDiv.textContent = "Network error or server unreachable. Check the server and try again.";
+      rawJsonPre.textContent = "";
+    } finally {
+      fetchBtn.disabled = false;
+      fetchBtn.textContent = "Get recommendations";
+    }
+  }
+
+  function renderResponse(data, recType) {
+    resultsDiv.innerHTML = "";
+
+    // If the backend returned an object with llm_summary / rule_based_summary, show those too
+    if (data.llm_summary || data.rule_based_summary) {
+      if (data.llm_summary) {
+        const c = document.createElement('div'); c.className = 'card';
+        c.innerHTML = `<h2>LLM Summary</h2><pre style="white-space:pre-wrap;color:var(--text);font-family:inherit">${escapeHtml(JSON.stringify(data.llm_summary, null, 2))}</pre>`;
+        resultsDiv.appendChild(c);
+      }
+      if (data.rule_based_summary) {
+        const c2 = document.createElement('div'); c2.className = 'card';
+        c2.innerHTML = `<h2>Rule-based Summary</h2><pre style="white-space:pre-wrap;color:var(--text);font-family:inherit">${escapeHtml(JSON.stringify(data.rule_based_summary, null, 2))}</pre>`;
+        resultsDiv.appendChild(c2);
+      }
+      // if recommendations nested under others, try to find them
+      if (data.recommendations) {
+        renderRecommendationsArray(data.recommendations, resultsDiv, recType);
+      }
+      return;
+    }
+
+    // Standard customer recommendations: array under data.recommendations
+    if (Array.isArray(data.recommendations)) {
+      renderRecommendationsArray(data.recommendations, resultsDiv, recType);
+      return;
+    }
+
+    // RM-style response: might be a single object with rationale + recommendations
+    if (data.rationale && Array.isArray(data.recommendations)) {
+      const rcard = document.createElement('div'); rcard.className = 'card';
+      rcard.innerHTML = `<h2>Strategic Rationale</h2><p>${escapeHtml(data.rationale)}</p>`;
+      resultsDiv.appendChild(rcard);
+      renderRecommendationsArray(data.recommendations, resultsDiv, recType);
+      return;
+    }
+
+    // If it's an array as top-level response
+    if (Array.isArray(data)) {
+      renderRecommendationsArray(data, resultsDiv, recType);
+      return;
+    }
+
+    // Otherwise show fallback
+    const fallback = document.createElement('div'); fallback.className = 'card';
+    fallback.innerHTML = `<h2>No recommendations</h2><p>No recommendations available or the response format is unexpected. Check raw JSON for details.</p>`;
+    resultsDiv.appendChild(fallback);
+  }
+
+  function renderRecommendationsArray(arr, container, recType) {
+  if (!arr.length) {
+    const empty = document.createElement('div');
+    empty.className = 'card';
+    empty.innerHTML = `<h2>No recommendations</h2><p>The recommendations array is empty.</p>`;
+    container.appendChild(empty);
+    return;
+  }
+
+  // Sort recommendations by confidence if available
+  const sorted = [...arr].sort((a, b) => (b.confidence || 0) - (a.confidence || 0));
+
+  // === NEW: Prepare Top 3 Recommendations ===
+  const top3 = sorted.slice(0, 3);
+  const topSection = document.getElementById('top-recommendations');
+  const topList = document.getElementById('top-recommendations-list');
+  topList.innerHTML = ""; // Clear previous
+
+  if (top3.length) {
+    top3.forEach(item => {
+      const summary = `${item.action || 'Action'} — ${item.description ? item.description.slice(0, 80) + '...' : ''}`;
+      const li = document.createElement('li');
+      li.textContent = summary;
+      topList.appendChild(li);
+    });
+    topSection.style.display = "block";
+  } else {
+    topSection.style.display = "none";
+  }
+
+  // === Render All Recommendation Cards ===
+  arr.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    let html = `<h2>${recType === 'rm' ? 'Strategic Recommendation' : 'Recommendation'}</h2><ul>`;
+    html += `<li><b>Action:</b> ${escapeHtml(item.action || item.action_title || 'N/A')}</li>`;
+    html += `<li><b>Description:</b> ${escapeHtml(item.description || item.explanation || 'N/A')}</li>`;
+    html += `<li><b>Amount:</b> ${escapeHtml(item.amount?.toString?.() || '0')}</li>`;
+    if (item.merchant) html += `<li><b>Merchant:</b> ${escapeHtml(item.merchant)}</li>`;
+    if (item.beneficiary && item.beneficiary.recipientName) {
+      html += `<li><b>Beneficiary:</b> ${escapeHtml(item.beneficiary.recipientName)} (${escapeHtml(item.beneficiary.recipientBank || 'N/A')})</li>`;
+    }
+    if (item.frequency !== undefined) {
+      html += `<li><b>Frequency:</b> ${escapeHtml(item.frequency?.toString?.() || '-')}</li>`;
+    }
+    if (item.confidence !== undefined) {
+      html += `<li><b>Confidence:</b> ${escapeHtml(item.confidence?.toString?.() || '-')}</li>`;
+    }
+    if (item.poi) html += `<li><b>POI:</b> ${escapeHtml(item.poi)}</li>`;
+    html += `</ul>`;
+    card.innerHTML = html;
+    container.appendChild(card);
+  });
+}
+
+
+
+  function escapeHtml(str) {
+    if (!str && str !== 0) return '';
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+// === AUTO-LOAD TOP RECOMMENDATIONS ON PAGE LOAD ===
+window.addEventListener('DOMContentLoaded', async () => {
+  try {
+    const res = await fetch('/get_top_recommendations');
+    const data = await res.json();
+    const topRecs = data.top_recommendations || [];
+
+    if (topRecs.length) {
+      const topSection = document.getElementById('top-recommendations');
+      const topList = document.getElementById('top-recommendations-list');
+      topList.innerHTML = "";
+
+      topRecs.slice(0, 5).forEach(item => {
+        const summary = `${item.action || 'Action'} — ${item.description ? item.description.slice(0, 80) + '...' : ''}`;
+        const li = document.createElement('li');
+        li.textContent = summary;
+        topList.appendChild(li);
+      });
+
+      topSection.style.display = "block";
+    }
+  } catch (err) {
+    console.error("Failed to load top recommendations:", err);
+  }
+});
+
+</script>
+
+</body>
+</html>

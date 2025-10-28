@@ -1,0 +1,37 @@
+[
+  {
+    "merchant": "Mama Nkechi",
+    "category": "food",
+    "next_best_action": "Consider setting a weekly food budget; Mama Nkechi appears frequently.",
+    "recommended_time": "Afternoon (12pm–3pm)",
+    "confidence": 0.659
+  },
+  {
+    "merchant": "MTN Nigeria",
+    "category": "telecom",
+    "next_best_action": "Top up data/airtime for Mtn Nigeria based on historically regular purchases.",
+    "recommended_time": "Morning (6am–10am)",
+    "confidence": 0.516
+  },
+  {
+    "merchant": "Home Essentials",
+    "category": "other",
+    "next_best_action": "Monitor spending at Home Essentials and consider automations to simplify payments.",
+    "recommended_time": "Anytime",
+    "confidence": 0.462
+  },
+  {
+    "merchant": "TechFix Abuja",
+    "category": "other",
+    "next_best_action": "Monitor spending at Techfix Abuja and consider automations to simplify payments.",
+    "recommended_time": "Anytime",
+    "confidence": 0.46
+  },
+  {
+    "merchant": "Local Market Vendor",
+    "category": "shopping",
+    "next_best_action": "Track or cap your spending at Local Market Vendor to manage shopping expenses.",
+    "recommended_time": "Weekend",
+    "confidence": 0.452
+  }
+]
